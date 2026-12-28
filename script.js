@@ -8,12 +8,99 @@ const supabaseClient = window.supabase
   : null;
 
 let metaMensalIndividual = 100;
+let metaInicio = null; // "AAAA-MM-DD"
+let metaFim = null;
 let recepcionistas = [];
 let isAdminView = false;
 
 // Conta única do Painel Admin no Supabase Auth (login real, validado no servidor).
 // A tela só pede a senha; esse e-mail fica fixo e escondido do usuário.
 const ADMIN_EMAIL = "admin@corridadosleads.local";
+
+const DIAS_PARA_ALERTA = 3;
+const MSG_SESSAO = "Nada foi salvo: sua sessão expirou. Saia da conta e entre de novo.";
+
+// 0. CONTAS DO PERÍODO DA META
+// Meia-noite local: evita que "2026-01-31" vire dia 30 por causa do fuso horário.
+function lerData(iso) {
+  return iso ? new Date(`${iso}T00:00:00`) : null;
+}
+
+function formatarData(iso) {
+  return lerData(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
+function diferencaEmDias(de, ate) {
+  return Math.round((ate - de) / 86400000);
+}
+
+// Devolve a fase da meta e quantos dias restam, contando o dia de hoje.
+function calcularPeriodo(inicioIso, fimIso) {
+  if (!inicioIso || !fimIso) return { fase: "sem-prazo", dias: 0 };
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const inicio = lerData(inicioIso);
+  const fim = lerData(fimIso);
+  if (hoje < inicio) return { fase: "futura", dias: diferencaEmDias(inicio, fim) + 1 };
+  if (hoje > fim) return { fase: "encerrada", dias: 0 };
+  return { fase: "ativa", dias: diferencaEmDias(hoje, fim) + 1 };
+}
+
+function plural(quantidade, singular, plural) {
+  return `${quantidade} ${quantidade === 1 ? singular : plural}`;
+}
+
+function leadsQueFaltam(rec) {
+  return Math.max(0, metaMensalIndividual - rec.leads_mes);
+}
+
+function renderAvisoMeta() {
+  const el = document.getElementById("meta-aviso");
+  if (!el) return;
+  const { fase, dias } = calcularPeriodo(metaInicio, metaFim);
+  el.hidden = fase === "sem-prazo";
+  el.classList.toggle("urgente", fase === "ativa" && dias <= DIAS_PARA_ALERTA);
+  if (el.hidden) return;
+
+  const meta = plural(metaMensalIndividual, "lead", "leads");
+  const faltaEquipe = recepcionistas.reduce((soma, rec) => soma + leadsQueFaltam(rec), 0);
+  let titulo;
+  let texto;
+
+  if (fase === "futura") {
+    titulo = `🚦 Nova meta começa em ${formatarData(metaInicio)}`;
+    texto = `Serão ${meta} por pessoa até ${formatarData(metaFim)}: cerca de ${Math.ceil(metaMensalIndividual / dias)} por dia.`;
+  } else if (fase === "encerrada") {
+    titulo = `🏁 Meta encerrada em ${formatarData(metaFim)}`;
+    texto = "Confira o resultado final no ranking.";
+  } else if (faltaEquipe === 0) {
+    titulo = "🎉 Todo mundo bateu a meta!";
+    texto = `A equipe chegou lá antes de ${formatarData(metaFim)}.`;
+  } else {
+    titulo =
+      dias === 1
+        ? "🔥 Último dia da meta!"
+        : dias <= DIAS_PARA_ALERTA
+          ? `⏰ A meta está acabando: restam ${dias} dias!`
+          : `🎯 Restam ${dias} dias para bater a meta`;
+    texto = `São ${meta} por pessoa até ${formatarData(metaFim)}. Para todos chegarem lá, a equipe precisa de ${plural(Math.ceil(faltaEquipe / dias), "lead", "leads")} por dia.`;
+  }
+
+  const strong = document.createElement("strong");
+  strong.textContent = titulo;
+  const p = document.createElement("p");
+  p.textContent = texto;
+  el.replaceChildren(strong, p);
+}
+
+// Frase de ritmo de cada pessoa na pista.
+function textoRitmo(rec) {
+  const falta = leadsQueFaltam(rec);
+  if (falta === 0) return "✅ Meta batida!";
+  const { fase, dias } = calcularPeriodo(metaInicio, metaFim);
+  const faltam = `${falta === 1 ? "Falta" : "Faltam"} ${plural(falta, "lead", "leads")}`;
+  return fase === "ativa" ? `${faltam} · ${Math.ceil(falta / dias)} por dia` : faltam;
+}
 
 // 1. CARREGAR DADOS DO BANCO
 async function carregarDadosDoBanco() {
@@ -28,7 +115,7 @@ async function carregarDadosDoBanco() {
     // Busca configurações
     const { data: configData, error: configError } = await supabaseClient
       .from("configuracoes")
-      .select("meta_mensal")
+      .select("*")
       .limit(1)
       .single();
 
@@ -36,6 +123,8 @@ async function carregarDadosDoBanco() {
       console.warn("Aviso na tabela configuracoes:", configError.message);
     } else if (configData) {
       metaMensalIndividual = configData.meta_mensal;
+      metaInicio = configData.data_inicio ?? null;
+      metaFim = configData.data_fim ?? null;
     }
 
     // Busca recepcionistas
@@ -84,6 +173,7 @@ function renderApp() {
   if (!recepcionistas) return;
 
   recepcionistas.sort((a, b) => b.leads_mes - a.leads_mes);
+  renderAvisoMeta();
 
   const podiumEl = document.getElementById("podium");
   if (podiumEl) {
@@ -129,6 +219,7 @@ function renderApp() {
         <div class="track">
             <div class="horse-bar" style="width: ${percentual}%;" data-tooltip="${rec.leads_mes} de ${metaMensalIndividual} leads (${percentual}%)"></div>
         </div>
+        <div class="runner-ritmo">${textoRitmo(rec)}</div>
       `;
       listEl.appendChild(row);
     });
@@ -173,6 +264,9 @@ async function renderAdminPanel() {
 
   const metaInput = document.getElementById("input-meta-individual");
   if (metaInput) metaInput.value = metaMensalIndividual;
+  document.getElementById("input-meta-inicio").value = metaInicio ?? "";
+  document.getElementById("input-meta-fim").value = metaFim ?? "";
+  atualizarPreviaMeta();
 
   const lancContainer = document.getElementById("lancamento-inputs");
   if (lancContainer) {
@@ -232,26 +326,70 @@ async function logoutAdmin() {
   renderAdminPanel();
 }
 
-// 5. SALVAR / ATUALIZAR META
+// 5. META: PRÉVIA, SALVAR E REINICIAR
+function lerFormularioMeta() {
+  return {
+    meta: parseInt(document.getElementById("input-meta-individual").value, 10),
+    inicio: document.getElementById("input-meta-inicio").value,
+    fim: document.getElementById("input-meta-fim").value,
+  };
+}
+
+function erroNaMeta({ meta, inicio, fim }) {
+  if (!(meta > 0)) return "Digite uma meta maior que zero.";
+  if (!inicio || !fim) return "Escolha o dia em que a meta começa e o dia em que termina.";
+  if (fim < inicio) return "O último dia precisa ser depois do primeiro.";
+  return null;
+}
+
+function atualizarPreviaMeta() {
+  const form = lerFormularioMeta();
+  const erro = erroNaMeta(form);
+  const dias = erro ? 0 : diferencaEmDias(lerData(form.inicio), lerData(form.fim)) + 1;
+  document.getElementById("previa-meta").textContent =
+    erro ??
+    `${plural(dias, "dia", "dias")} de meta: cerca de ${Math.ceil(form.meta / dias)} leads por dia para cada pessoa. Equipe toda: ${form.meta * recepcionistas.length} leads (${form.meta} × ${recepcionistas.length} pessoas).`;
+}
+
 async function atualizarMeta() {
-  const metaInput = document.getElementById("input-meta-individual");
-  if (!metaInput || !supabaseClient) return;
+  if (!supabaseClient) return;
+  const form = lerFormularioMeta();
+  const erro = erroNaMeta(form);
+  if (erro) return alert(erro);
 
-  const novaMeta = parseInt(metaInput.value);
-  if (novaMeta > 0) {
-    const { error } = await supabaseClient
-      .from("configuracoes")
-      .update({ meta_mensal: novaMeta })
-      .eq("id", 1);
+  const { data, error } = await supabaseClient
+    .from("configuracoes")
+    .update({ meta_mensal: form.meta, data_inicio: form.inicio, data_fim: form.fim })
+    .eq("id", 1)
+    .select("id");
 
-    if (!error) {
-      metaMensalIndividual = novaMeta;
-      alert("Meta atualizada na nuvem com sucesso!");
-      toggleView();
-    } else {
-      alert("Erro ao atualizar meta: " + error.message);
-    }
-  }
+  if (error) return alert("Erro ao salvar a meta: " + error.message);
+  if (data.length === 0) return alert(MSG_SESSAO);
+  alert("Meta salva! Os leads já lançados foram mantidos.");
+  toggleView();
+}
+
+// Guarda o resultado atual no histórico, zera os leads e começa o novo período.
+// Tudo acontece numa única operação no banco (função iniciar_nova_meta).
+async function iniciarNovaMeta() {
+  if (!supabaseClient) return;
+  const form = lerFormularioMeta();
+  const erro = erroNaMeta(form);
+  if (erro) return alert(erro);
+
+  const confirmou = confirm(
+    `Zerar os leads de todos e iniciar a meta de ${form.meta} por pessoa, de ${formatarData(form.inicio)} a ${formatarData(form.fim)}?\n\nO resultado atual fica guardado no histórico.`,
+  );
+  if (!confirmou) return;
+
+  const { error } = await supabaseClient.rpc("iniciar_nova_meta", {
+    p_meta: form.meta,
+    p_inicio: form.inicio,
+    p_fim: form.fim,
+  });
+  if (error) return alert("Não foi possível iniciar a nova meta: " + error.message);
+  alert("Nova meta iniciada!");
+  toggleView();
 }
 
 // 6. SALVAR LANÇAMENTOS DE LEADS
@@ -265,15 +403,22 @@ async function salvarLancamentos() {
 
     if (addVal !== 0) {
       const novoTotal = rec.leads_mes + addVal;
-      const { error } = await supabaseClient
+      const { data: salvos, error } = await supabaseClient
         .from("recepcionistas")
         .update({ leads_mes: novoTotal })
-        .eq("id", rec.id);
+        .eq("id", rec.id)
+        .select("id");
 
       if (error) {
         alert("Erro ao salvar leads para " + rec.nome + ": " + error.message);
         return;
       }
+      if (salvos.length === 0) {
+        alert(MSG_SESSAO);
+        return;
+      }
+      rec.leads_mes = novoTotal; // evita somar duas vezes se um próximo falhar
+      if (inputEl) inputEl.value = 0;
 
       // Registra no log central do ecossistema (tabela `eventos`), para
       // consolidar os resultados de todos os projetos em um único lugar

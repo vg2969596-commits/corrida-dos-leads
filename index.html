@@ -36,6 +36,9 @@
 
       <!-- SEÇÃO 1: PISTA DE CORRIDA E RANKING -->
       <section id="view-ranking" class="view-section active">
+        <!-- META DO PERÍODO: prazo e ritmo diário (preenchido pelo script.js) -->
+        <div id="meta-aviso" class="meta-aviso" aria-live="polite" hidden></div>
+
         <div class="section-title">🏆 Pódio dos Campeões (Top 3)</div>
         <div id="podium" class="podium-container"></div>
 
@@ -85,17 +88,35 @@
           <!-- Configurar Meta -->
           <div class="admin-card">
           <div class="form-group">
-            <label>Meta Individual por Recepcionista:</label>
+            <label for="input-meta-individual">Meta de leads por pessoa:</label>
             <input
               type="number"
+              min="1"
               id="input-meta-individual"
               class="form-control"
               placeholder="Ex: 100"
+              oninput="atualizarPreviaMeta()"
             />
           </div>
-          <button class="btn-primary" onclick="atualizarMeta()">
-            Salvar Nova Meta
-          </button>
+          <div class="date-range-row">
+            <div class="form-group campo-data">
+              <label for="input-meta-inicio">Começa em:</label>
+              <input type="date" id="input-meta-inicio" class="form-control" onchange="atualizarPreviaMeta()" />
+            </div>
+            <div class="form-group campo-data">
+              <label for="input-meta-fim">Termina em:</label>
+              <input type="date" id="input-meta-fim" class="form-control" onchange="atualizarPreviaMeta()" />
+            </div>
+          </div>
+          <p id="previa-meta" class="previa-meta"></p>
+          <div class="acoes-meta">
+            <button class="btn-primary" onclick="atualizarMeta()">
+              Salvar e manter os leads
+            </button>
+            <button class="btn-toggle btn-perigo" onclick="iniciarNovaMeta()">
+              Zerar leads e iniciar nova meta
+            </button>
+          </div>
         </div>
 
         <!-- Lançamento Diário de Leads -->

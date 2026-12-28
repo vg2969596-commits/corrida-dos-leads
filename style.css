@@ -315,6 +315,64 @@ header .dev-tag {
   flex-wrap: wrap;
 }
 
+/* --- META DO PERÍODO --- */
+.meta-aviso {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 30px;
+}
+.meta-aviso[hidden] {
+  display: none;
+}
+.meta-aviso.urgente {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: #ef4444;
+}
+.meta-aviso strong {
+  display: block;
+  font-size: 14pt;
+  margin-bottom: 4px;
+}
+.meta-aviso p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.runner-ritmo {
+  font-size: 9.5pt;
+  color: var(--text-muted);
+}
+
+.campo-data {
+  flex: 1;
+  min-width: 140px;
+  margin-bottom: 0;
+}
+.campo-data .form-control {
+  color-scheme: dark;
+}
+.previa-meta {
+  color: var(--gold-light);
+  font-size: 10pt;
+  line-height: 1.5;
+}
+.acoes-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn-perigo {
+  color: #fca5a5;
+  border-color: #ef4444;
+  background: transparent;
+}
+.btn-perigo:hover {
+  background: #ef4444;
+  color: #fff;
+}
+
 /* --- RESPONSIVO: TABLET --- */
 @media (max-width: 768px) {
   .container {
