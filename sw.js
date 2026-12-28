@@ -6,7 +6,7 @@ self.addEventListener("activate", (evento) => evento.waitUntil(self.clients.clai
 self.addEventListener("push", (evento) => {
   const aviso = evento.data?.json() ?? {};
   evento.waitUntil(
-    self.registration.showNotification(aviso.titulo ?? "Corrida dos Leads", {
+    self.registration.showNotification(aviso.titulo ?? "AnimaLeads", {
       body: aviso.texto ?? "Confira a meta da equipe.",
       icon: "icons/icon-192.png",
       badge: "icons/aviso-96.png",

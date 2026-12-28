@@ -206,7 +206,7 @@ function baixarPDF() {
   if (!window.jspdf) return alert("Não foi possível gerar o PDF. Recarregue a página.");
   const doc = new window.jspdf.jsPDF();
   doc.setFillColor(7, 13, 27).rect(0, 0, 210, 40, "F");
-  doc.setTextColor(245, 158, 11).setFontSize(16).text("CORRIDA DOS LEADS", 14, 18);
+  doc.setTextColor(245, 158, 11).setFontSize(16).text("ANIMALEADS", 14, 18);
   doc.setTextColor(220, 220, 220).setFontSize(11).text(relatorioAtual.titulo, 14, 28);
   doc.setTextColor(0, 0, 0).setFontSize(12).text(resumoDoRelatorio(relatorioAtual), 14, 54);
 

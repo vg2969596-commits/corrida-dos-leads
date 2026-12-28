@@ -1,7 +1,7 @@
 {
   "id": "/corrida-dos-leads/",
-  "name": "Corrida dos Leads",
-  "short_name": "Corrida",
+  "name": "AnimaLeads",
+  "short_name": "AnimaLeads",
   "lang": "pt-BR",
   "start_url": "/corrida-dos-leads/",
   "scope": "/corrida-dos-leads/",
