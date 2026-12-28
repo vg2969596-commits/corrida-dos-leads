@@ -340,6 +340,22 @@ header .dev-tag {
   line-height: 1.5;
 }
 
+.avisos-celular {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 30px;
+}
+.avisos-celular p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 10pt;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 .runner-ritmo {
   font-size: 9.5pt;
   color: var(--text-muted);

@@ -4,7 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Corrida dos Leads — Animasom</title>
-    <link rel="stylesheet" href="style.css?v=3" />
+    <meta name="theme-color" content="#070d1b" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="stylesheet" href="style.css?v=4" />
   </head>
   <body>
     <div class="container">
@@ -38,6 +41,11 @@
       <section id="view-ranking" class="view-section active">
         <!-- META DO PERÍODO: prazo e ritmo diário (preenchido pelo script.js) -->
         <div id="meta-aviso" class="meta-aviso" aria-live="polite" hidden></div>
+
+        <div class="avisos-celular">
+          <p id="texto-avisos"></p>
+          <button id="btn-avisos" class="btn-toggle" onclick="alternarAvisos()" hidden></button>
+        </div>
 
         <div class="section-title">🏆 Pódio dos Campeões (Top 3)</div>
         <div id="podium" class="podium-container"></div>
@@ -115,6 +123,9 @@
             </button>
             <button class="btn-toggle btn-perigo" onclick="iniciarNovaMeta()">
               Zerar leads e iniciar nova meta
+            </button>
+            <button class="btn-toggle" onclick="enviarAvisoAgora()">
+              🔔 Avisar a equipe agora
             </button>
           </div>
         </div>
@@ -200,6 +211,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- SCRIPT DE LÓGICA (Mantido intacto salvando no Supabase) -->
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
+    <script src="notificacoes.js?v=4"></script>
   </body>
 </html>
