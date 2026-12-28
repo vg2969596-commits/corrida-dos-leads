@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Corrida dos Leads — Animasom</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <div class="container">
@@ -88,13 +88,13 @@
           <!-- Configurar Meta -->
           <div class="admin-card">
           <div class="form-group">
-            <label for="input-meta-individual">Meta de leads por pessoa:</label>
+            <label for="input-meta-individual">Meta de leads da equipe (total):</label>
             <input
               type="number"
               min="1"
               id="input-meta-individual"
               class="form-control"
-              placeholder="Ex: 100"
+              placeholder="Ex: 450"
               oninput="atualizarPreviaMeta()"
             />
           </div>
@@ -200,6 +200,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- SCRIPT DE LÓGICA (Mantido intacto salvando no Supabase) -->
-    <script src="script.js"></script>
+    <script src="script.js?v=3"></script>
   </body>
 </html>

@@ -7,7 +7,8 @@ const supabaseClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
-let metaMensalIndividual = 100;
+let metaEquipe = 100; // meta digitada pelo gestor: total da equipe
+let metaMensalIndividual = 100; // parte de cada pessoa (calculada)
 let metaInicio = null; // "AAAA-MM-DD"
 let metaFim = null;
 let recepcionistas = [];
@@ -50,6 +51,11 @@ function plural(quantidade, singular, plural) {
   return `${quantidade} ${quantidade === 1 ? singular : plural}`;
 }
 
+// Divide a meta da equipe igualmente, arredondando para cima.
+function metaPorPessoa(meta) {
+  return Math.ceil(meta / Math.max(1, recepcionistas.length));
+}
+
 function leadsQueFaltam(rec) {
   return Math.max(0, metaMensalIndividual - rec.leads_mes);
 }
@@ -62,20 +68,21 @@ function renderAvisoMeta() {
   el.classList.toggle("urgente", fase === "ativa" && dias <= DIAS_PARA_ALERTA);
   if (el.hidden) return;
 
-  const meta = plural(metaMensalIndividual, "lead", "leads");
-  const faltaEquipe = recepcionistas.reduce((soma, rec) => soma + leadsQueFaltam(rec), 0);
+  const meta = plural(metaEquipe, "lead", "leads");
+  const total = recepcionistas.reduce((soma, rec) => soma + rec.leads_mes, 0);
+  const faltaEquipe = Math.max(0, metaEquipe - total);
   let titulo;
   let texto;
 
   if (fase === "futura") {
     titulo = `🚦 Nova meta começa em ${formatarData(metaInicio)}`;
-    texto = `Serão ${meta} por pessoa até ${formatarData(metaFim)}: cerca de ${Math.ceil(metaMensalIndividual / dias)} por dia.`;
+    texto = `A equipe tem que pegar ${meta} até ${formatarData(metaFim)}: cerca de ${Math.ceil(metaEquipe / dias)} por dia.`;
   } else if (fase === "encerrada") {
     titulo = `🏁 Meta encerrada em ${formatarData(metaFim)}`;
     texto = "Confira o resultado final no ranking.";
   } else if (faltaEquipe === 0) {
-    titulo = "🎉 Todo mundo bateu a meta!";
-    texto = `A equipe chegou lá antes de ${formatarData(metaFim)}.`;
+    titulo = "🎉 A equipe bateu a meta!";
+    texto = `Foram ${plural(total, "lead", "leads")} de uma meta de ${metaEquipe}. Parabéns!`;
   } else {
     titulo =
       dias === 1
@@ -83,7 +90,7 @@ function renderAvisoMeta() {
         : dias <= DIAS_PARA_ALERTA
           ? `⏰ A meta está acabando: restam ${dias} dias!`
           : `🎯 Restam ${dias} dias para bater a meta`;
-    texto = `São ${meta} por pessoa até ${formatarData(metaFim)}. Para todos chegarem lá, a equipe precisa de ${plural(Math.ceil(faltaEquipe / dias), "lead", "leads")} por dia.`;
+    texto = `A meta da equipe é de ${meta} até ${formatarData(metaFim)}. ${faltaEquipe === 1 ? "Falta" : "Faltam"} ${faltaEquipe}: é preciso pegar ${plural(Math.ceil(faltaEquipe / dias), "lead", "leads")} por dia, juntos.`;
   }
 
   const strong = document.createElement("strong");
@@ -96,7 +103,7 @@ function renderAvisoMeta() {
 // Frase de ritmo de cada pessoa na pista.
 function textoRitmo(rec) {
   const falta = leadsQueFaltam(rec);
-  if (falta === 0) return "✅ Meta batida!";
+  if (falta === 0) return "✅ Fez a sua parte da meta!";
   const { fase, dias } = calcularPeriodo(metaInicio, metaFim);
   const faltam = `${falta === 1 ? "Falta" : "Faltam"} ${plural(falta, "lead", "leads")}`;
   return fase === "ativa" ? `${faltam} · ${Math.ceil(falta / dias)} por dia` : faltam;
@@ -122,7 +129,7 @@ async function carregarDadosDoBanco() {
     if (configError) {
       console.warn("Aviso na tabela configuracoes:", configError.message);
     } else if (configData) {
-      metaMensalIndividual = configData.meta_mensal;
+      metaEquipe = configData.meta_mensal;
       metaInicio = configData.data_inicio ?? null;
       metaFim = configData.data_fim ?? null;
     }
@@ -173,6 +180,7 @@ function renderApp() {
   if (!recepcionistas) return;
 
   recepcionistas.sort((a, b) => b.leads_mes - a.leads_mes);
+  metaMensalIndividual = metaPorPessoa(metaEquipe);
   renderAvisoMeta();
 
   const podiumEl = document.getElementById("podium");
@@ -229,7 +237,7 @@ function renderApp() {
     (acc, curr) => acc + curr.leads_mes,
     0,
   );
-  const metaGlobalEquipe = metaMensalIndividual * recepcionistas.length;
+  const metaGlobalEquipe = metaEquipe;
   const percentualGlobal =
     metaGlobalEquipe > 0
       ? Math.min(Math.round((totalSomaLeads / metaGlobalEquipe) * 100), 100)
@@ -263,7 +271,7 @@ async function renderAdminPanel() {
   painelConteudo.style.display = "block";
 
   const metaInput = document.getElementById("input-meta-individual");
-  if (metaInput) metaInput.value = metaMensalIndividual;
+  if (metaInput) metaInput.value = metaEquipe;
   document.getElementById("input-meta-inicio").value = metaInicio ?? "";
   document.getElementById("input-meta-fim").value = metaFim ?? "";
   atualizarPreviaMeta();
@@ -348,7 +356,7 @@ function atualizarPreviaMeta() {
   const dias = erro ? 0 : diferencaEmDias(lerData(form.inicio), lerData(form.fim)) + 1;
   document.getElementById("previa-meta").textContent =
     erro ??
-    `${plural(dias, "dia", "dias")} de meta: cerca de ${Math.ceil(form.meta / dias)} leads por dia para cada pessoa. Equipe toda: ${form.meta * recepcionistas.length} leads (${form.meta} × ${recepcionistas.length} pessoas).`;
+    `${plural(dias, "dia", "dias")} de meta: a equipe precisa de cerca de ${Math.ceil(form.meta / dias)} leads por dia. Dividindo por ${plural(recepcionistas.length, "pessoa", "pessoas")}, são ${metaPorPessoa(form.meta)} para cada uma no período.`;
 }
 
 async function atualizarMeta() {
@@ -378,7 +386,7 @@ async function iniciarNovaMeta() {
   if (erro) return alert(erro);
 
   const confirmou = confirm(
-    `Zerar os leads de todos e iniciar a meta de ${form.meta} por pessoa, de ${formatarData(form.inicio)} a ${formatarData(form.fim)}?\n\nO resultado atual fica guardado no histórico.`,
+    `Zerar os leads de todos e iniciar a meta de ${form.meta} leads para a equipe, de ${formatarData(form.inicio)} a ${formatarData(form.fim)}?\n\nO resultado atual fica guardado no histórico.`,
   );
   if (!confirmou) return;
 
