@@ -60,8 +60,30 @@
       <section id="view-admin" class="view-section">
         <div class="section-title">⚙️ Painel de Controle & Gestão</div>
 
-        <!-- Configurar Meta -->
-        <div class="admin-card">
+        <!-- Login do Admin (Supabase Auth) -->
+        <div id="admin-login-box" class="admin-card" style="display: none">
+          <div class="form-group">
+            <label>Senha do Painel Admin:</label>
+            <input
+              type="password"
+              id="login-senha"
+              class="form-control"
+              placeholder="Senha"
+            />
+          </div>
+          <button class="btn-primary" onclick="loginAdmin()">Entrar</button>
+        </div>
+
+        <!-- Conteúdo do Admin (só aparece autenticado) -->
+        <div id="admin-painel-conteudo" style="display: none">
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 15px">
+            <button class="btn-toggle" onclick="logoutAdmin()">
+              🔓 Sair da conta
+            </button>
+          </div>
+
+          <!-- Configurar Meta -->
+          <div class="admin-card">
           <div class="form-group">
             <label>Meta Individual por Recepcionista:</label>
             <input
@@ -148,6 +170,7 @@
           >
             Gerar Relatório do Período
           </button>
+          </div>
         </div>
       </section>
     </div>

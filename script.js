@@ -11,18 +11,9 @@ let metaMensalIndividual = 100;
 let recepcionistas = [];
 let isAdminView = false;
 
-// Proteção simples de acesso ao Painel Admin (não substitui RLS no Supabase)
-// Guardamos apenas o hash SHA-256 da senha, nunca a senha em texto puro.
-const SENHA_ADMIN_HASH =
-  "6657dfd5a5d0425e3b3246e08a39222d3c4a27e0067fb57a434829a172ea0f74";
-
-async function calcularHash(texto) {
-  const dados = new TextEncoder().encode(texto);
-  const bufferHash = await crypto.subtle.digest("SHA-256", dados);
-  return Array.from(new Uint8Array(bufferHash))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
+// Conta única do Painel Admin no Supabase Auth (login real, validado no servidor).
+// A tela só pede a senha; esse e-mail fica fixo e escondido do usuário.
+const ADMIN_EMAIL = "admin@corridadosleads.local";
 
 // 1. CARREGAR DADOS DO BANCO
 async function carregarDadosDoBanco() {
@@ -67,18 +58,7 @@ async function carregarDadosDoBanco() {
 }
 
 // 2. ALTERNAR TELAS
-async function toggleView() {
-  if (!isAdminView && !sessionStorage.getItem("adminAutenticado")) {
-    const senhaDigitada = prompt("Digite a senha do Painel Admin:");
-    if (senhaDigitada === null) return;
-    const hashDigitado = await calcularHash(senhaDigitada);
-    if (hashDigitado !== SENHA_ADMIN_HASH) {
-      alert("Senha incorreta!");
-      return;
-    }
-    sessionStorage.setItem("adminAutenticado", "true");
-  }
-
+function toggleView() {
   isAdminView = !isAdminView;
   const rankView = document.getElementById("view-ranking");
   const adminView = document.getElementById("view-admin");
@@ -173,7 +153,24 @@ function renderApp() {
 }
 
 // 4. RENDERIZAR PAINEL ADMIN
-function renderAdminPanel() {
+async function renderAdminPanel() {
+  const loginBox = document.getElementById("admin-login-box");
+  const painelConteudo = document.getElementById("admin-painel-conteudo");
+  if (!loginBox || !painelConteudo || !supabaseClient) return;
+
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
+
+  if (!session) {
+    loginBox.style.display = "block";
+    painelConteudo.style.display = "none";
+    return;
+  }
+
+  loginBox.style.display = "none";
+  painelConteudo.style.display = "block";
+
   const metaInput = document.getElementById("input-meta-individual");
   if (metaInput) metaInput.value = metaMensalIndividual;
 
@@ -202,6 +199,37 @@ function renderAdminPanel() {
       `;
     });
   }
+}
+
+// 4.1 LOGIN / LOGOUT DO ADMIN (Supabase Auth)
+async function loginAdmin() {
+  if (!supabaseClient) return;
+
+  const senha = document.getElementById("login-senha")?.value;
+
+  if (!senha) {
+    alert("Digite a senha.");
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.signInWithPassword({
+    email: ADMIN_EMAIL,
+    password: senha,
+  });
+
+  if (error) {
+    alert("Login inválido: " + error.message);
+    return;
+  }
+
+  document.getElementById("login-senha").value = "";
+  renderAdminPanel();
+}
+
+async function logoutAdmin() {
+  if (!supabaseClient) return;
+  await supabaseClient.auth.signOut();
+  renderAdminPanel();
 }
 
 // 5. SALVAR / ATUALIZAR META
@@ -251,7 +279,7 @@ async function salvarLancamentos() {
       // consolidar os resultados de todos os projetos em um único lugar
       // (hub / planilha do Google Sheets sincronizada).
       try {
-        await supabaseClient.from("eventos").insert([
+        const { error: erroEvento } = await supabaseClient.from("eventos").insert([
           {
             projeto: "corrida-dos-leads",
             tipo: "lead_lancado",
@@ -259,6 +287,7 @@ async function salvarLancamentos() {
             responsavel: rec.nome,
           },
         ]);
+        if (erroEvento) throw erroEvento;
       } catch (err) {
         // Falha ao registrar no ecossistema não deve travar o lançamento de leads.
         console.warn("Não foi possível registrar o evento no ecossistema:", err);
