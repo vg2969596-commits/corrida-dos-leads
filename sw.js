@@ -9,6 +9,7 @@ self.addEventListener("push", (evento) => {
     self.registration.showNotification(aviso.titulo ?? "Corrida dos Leads", {
       body: aviso.texto ?? "Confira a meta da equipe.",
       icon: "icons/icon-192.png",
+      badge: "icons/aviso-96.png",
       tag: "meta",
       renotify: true,
     }),

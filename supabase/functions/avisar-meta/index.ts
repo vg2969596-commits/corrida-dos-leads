@@ -52,8 +52,8 @@ Deno.serve(async (req) => {
     if (!aviso) return responder({ erro: "Não há meta ativa hoje. Confira as datas da meta." }, agora ? 409 : 200);
 
     if (!agora) {
-      // Um envio automático por dia, só em horário comercial, mesmo se chamarem de novo.
-      if (hora < 10 || hora >= 20) return responder({ erro: "Fora do horário" });
+      // O agendador chama de hora em hora; só envia na hora escolhida, uma vez por dia.
+      if (!config.data.aviso_ativo || hora !== config.data.aviso_hora) return responder({ erro: "Fora do horário" });
       const { error } = await db.from("push_envios").insert({ data: hoje });
       if (error) return responder({ erro: "Aviso de hoje já enviado" });
     }

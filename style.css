@@ -340,22 +340,6 @@ header .dev-tag {
   line-height: 1.5;
 }
 
-.avisos-celular {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 30px;
-}
-.avisos-celular p {
-  flex: 1 1 220px;
-  margin: 0;
-  font-size: 10pt;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
 .runner-ritmo {
   font-size: 9.5pt;
   color: var(--text-muted);
@@ -389,6 +373,69 @@ header .dev-tag {
   color: #fff;
 }
 
+/* --- AVISOS NO CELULAR --- */
+.convite-avisos {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  padding: 28px 24px 18px;
+  text-align: center;
+  color: var(--text-main);
+  background: #0f172a;
+  border: 1px solid var(--gold);
+  border-radius: 20px;
+}
+.convite-avisos::backdrop {
+  background: rgba(7, 13, 27, 0.85);
+}
+.convite-avisos img {
+  border-radius: 16px;
+}
+.convite-avisos h2 {
+  margin: 14px 0 8px;
+  font-size: 16pt;
+}
+.convite-avisos p {
+  margin: 0 0 20px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.convite-avisos .btn-primary {
+  width: 100%;
+  min-height: 48px;
+}
+.btn-texto {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 16px;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.opcao-aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 10px;
+}
+.opcao-aviso input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--gold);
+}
+#aviso-hora option {
+  color: #000;
+}
+.login-erro {
+  margin: 0 0 12px;
+  color: #fca5a5;
+}
+.login-erro:empty {
+  display: none;
+}
+
 /* --- RESPONSIVO: TABLET --- */
 @media (max-width: 768px) {
   .container {
@@ -407,16 +454,14 @@ header .dev-tag {
     border-radius: 16px;
   }
 
+  /* Escudo à esquerda e Painel Admin à direita, no topo, em todo celular */
   header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
+    padding-top: 72px;
   }
 
-  .shield-minimal,
-  .nav-btn-container {
-    position: static;
+  .nav-btn-container .btn-toggle {
+    min-height: 44px;
+    font-size: 10pt;
   }
 
   header h1 {

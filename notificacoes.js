@@ -2,13 +2,10 @@
 // Cada aparelho que ativa vira uma inscrição no banco; o serviço
 // "avisar-meta" (Supabase) envia para todas elas.
 const URL_AVISOS = `${SUPABASE_URL}/functions/v1/avisar-meta`;
-const botaoAvisos = document.getElementById("btn-avisos");
-const textoAvisos = document.getElementById("texto-avisos");
+const conviteAvisos = document.getElementById("convite-avisos");
 
-function mostrarAvisos(texto, rotuloBotao) {
-  textoAvisos.textContent = texto;
-  botaoAvisos.hidden = !rotuloBotao;
-  if (rotuloBotao) botaoAvisos.textContent = rotuloBotao;
+function appInstalado() {
+  return navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 }
 
 function chaveParaBytes(chave) {
@@ -26,70 +23,87 @@ async function salvarInscricao(inscricao) {
   if (error) throw error;
 }
 
+// Inscreve o aparelho (ou renova o cadastro, se já estiver inscrito).
+async function inscreverAparelho() {
+  const registro = await navigator.serviceWorker.ready;
+  let inscricao = await registro.pushManager.getSubscription();
+  if (!inscricao) {
+    const resposta = await fetch(URL_AVISOS);
+    if (!resposta.ok) throw new Error("serviço de avisos indisponível");
+    const { chavePublica } = await resposta.json();
+    inscricao = await registro.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: chaveParaBytes(chavePublica),
+    });
+  }
+  await salvarInscricao(inscricao);
+}
+
+// Ao abrir: quem já permitiu é renovado em silêncio; quem abriu o app
+// instalado e ainda não respondeu vê o convite.
 async function prepararAvisos() {
   const suporta = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  if (!suporta) {
-    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    mostrarAvisos(
-      iphone
-        ? "No iPhone: abra no Safari, toque em Compartilhar, escolha “Adicionar à Tela de Início” e abra o app pelo novo ícone para ativar os avisos."
-        : "Este navegador não recebe avisos. No celular, abra pelo Chrome.",
-    );
-    return;
-  }
-
+  if (!suporta || !supabaseClient) return;
   await navigator.serviceWorker.register("sw.js");
-  if (Notification.permission === "denied") {
-    mostrarAvisos("Os avisos estão bloqueados neste aparelho. Libere as notificações deste site nas configurações do navegador.");
-    return;
-  }
-  const registro = await navigator.serviceWorker.ready;
-  const inscricao = await registro.pushManager.getSubscription();
-  if (inscricao && Notification.permission === "granted") {
-    mostrarAvisos("🔔 Avisos ativados neste aparelho.", "Desativar");
-    await salvarInscricao(inscricao); // renova o cadastro, caso tenha sido limpo
-  } else {
-    mostrarAvisos("Receba no celular o prazo da meta e quantos leads faltam por dia.", "🔔 Ativar avisos");
-  }
+  if (Notification.permission === "granted") await inscreverAparelho();
+  else if (Notification.permission === "default" && appInstalado()) conviteAvisos.showModal();
 }
 
-async function alternarAvisos() {
-  botaoAvisos.disabled = true;
+// O celular só mostra o pedido de permissão depois de um toque da pessoa.
+async function aceitarAvisos() {
+  const botao = document.getElementById("btn-ativar-avisos");
+  botao.disabled = true;
   try {
-    const registro = await navigator.serviceWorker.ready;
-    const atual = await registro.pushManager.getSubscription();
-    if (atual) {
-      const { error } = await supabaseClient.rpc("remover_inscricao_push", { p_endpoint: atual.endpoint });
-      if (error) throw error;
-      await atual.unsubscribe();
-    } else {
-      // O pedido de permissão precisa vir logo após o toque (exigência do iPhone).
-      if ((await Notification.requestPermission()) === "granted") {
-        const resposta = await fetch(URL_AVISOS);
-        if (!resposta.ok) throw new Error("serviço de avisos indisponível");
-        const { chavePublica } = await resposta.json();
-        const nova = await registro.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: chaveParaBytes(chavePublica),
-        });
-        try {
-          await salvarInscricao(nova);
-        } catch (erro) {
-          await nova.unsubscribe();
-          throw erro;
-        }
-      }
-    }
-    await prepararAvisos();
+    if ((await Notification.requestPermission()) === "granted") await inscreverAparelho();
+    conviteAvisos.close();
   } catch (erro) {
     console.error(erro);
-    alert("Não foi possível mudar os avisos agora. Tente de novo em instantes.");
+    alert("Não foi possível ativar os avisos agora. Tente de novo em instantes.");
   } finally {
-    botaoAvisos.disabled = false;
+    botao.disabled = false;
   }
 }
 
-// Botão do Painel Admin: envia o aviso da meta para todos na hora.
+// PAINEL ADMIN: aviso automático e envio na hora
+function textoProximoAviso() {
+  if (!avisoAtivo) return "Aviso automático desligado.";
+  if (!metaInicio || !metaFim) return "Escolha as datas da meta para o aviso automático funcionar.";
+  const dia = new Date();
+  if (dia.getHours() >= avisoHora) dia.setDate(dia.getDate() + 1);
+  dia.setHours(0, 0, 0, 0);
+  const inicio = lerData(metaInicio);
+  const proximo = dia < inicio ? inicio : dia;
+  if (proximo > lerData(metaFim)) return "A meta terminou: não há próximo aviso.";
+  const data = proximo.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return `Próximo aviso: ${data} às ${avisoHora}h. Depois, todo dia até ${formatarData(metaFim)}.`;
+}
+
+function renderConfigAvisos() {
+  const hora = document.getElementById("aviso-hora");
+  if (!hora.options.length) {
+    for (let h = 7; h <= 21; h++) hora.add(new Option(`${h}h`, h));
+  }
+  hora.value = avisoHora;
+  document.getElementById("aviso-ativo").checked = avisoAtivo;
+  document.getElementById("aviso-situacao").textContent = textoProximoAviso();
+}
+
+async function salvarConfigAvisos() {
+  const ativo = document.getElementById("aviso-ativo").checked;
+  const hora = Number(document.getElementById("aviso-hora").value);
+  const { data, error } = await supabaseClient
+    .from("configuracoes")
+    .update({ aviso_ativo: ativo, aviso_hora: hora })
+    .eq("id", 1)
+    .select("id");
+  if (error) return alert("Erro ao salvar o aviso: " + error.message);
+  if (data.length === 0) return alert(MSG_SESSAO);
+  avisoAtivo = ativo;
+  avisoHora = hora;
+  renderConfigAvisos();
+  alert("Aviso automático salvo!");
+}
+
 async function enviarAvisoAgora() {
   const { data } = await supabaseClient.auth.getSession();
   if (!data.session) return alert("Sua sessão expirou. Entre de novo no painel.");
@@ -107,7 +121,4 @@ async function enviarAvisoAgora() {
   }
 }
 
-prepararAvisos().catch((erro) => {
-  console.error(erro);
-  mostrarAvisos("Não foi possível preparar os avisos agora. Recarregue a página.");
-});
+prepararAvisos().catch(console.error);

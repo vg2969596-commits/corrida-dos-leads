@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#070d1b" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=5" />
   </head>
   <body>
     <div class="container">
@@ -42,11 +42,6 @@
         <!-- META DO PERÍODO: prazo e ritmo diário (preenchido pelo script.js) -->
         <div id="meta-aviso" class="meta-aviso" aria-live="polite" hidden></div>
 
-        <div class="avisos-celular">
-          <p id="texto-avisos"></p>
-          <button id="btn-avisos" class="btn-toggle" onclick="alternarAvisos()" hidden></button>
-        </div>
-
         <div class="section-title">🏆 Pódio dos Campeões (Top 3)</div>
         <div id="podium" class="podium-container"></div>
 
@@ -72,18 +67,20 @@
         <div class="section-title">⚙️ Painel de Controle & Gestão</div>
 
         <!-- Login do Admin (Supabase Auth) -->
-        <div id="admin-login-box" class="admin-card" style="display: none">
+        <form id="admin-login-box" class="admin-card" style="display: none" onsubmit="loginAdmin(event)">
           <div class="form-group">
-            <label>Senha do Painel Admin:</label>
+            <label for="login-senha">Senha do Painel Admin:</label>
             <input
               type="password"
               id="login-senha"
               class="form-control"
               placeholder="Senha"
+              autocomplete="current-password"
             />
           </div>
-          <button class="btn-primary" onclick="loginAdmin()">Entrar</button>
-        </div>
+          <p id="login-erro" class="login-erro" role="alert"></p>
+          <button id="btn-login" type="submit" class="btn-primary">Entrar</button>
+        </form>
 
         <!-- Conteúdo do Admin (só aparece autenticado) -->
         <div id="admin-painel-conteudo" style="display: none">
@@ -124,8 +121,29 @@
             <button class="btn-toggle btn-perigo" onclick="iniciarNovaMeta()">
               Zerar leads e iniciar nova meta
             </button>
+          </div>
+        </div>
+
+        <!-- Avisos no celular -->
+        <div class="admin-card">
+          <div class="section-title" style="font-size: 11pt">
+            🔔 Avisos no celular da equipe
+          </div>
+          <label class="opcao-aviso">
+            <input type="checkbox" id="aviso-ativo" />
+            Enviar aviso automático todos os dias
+          </label>
+          <div class="form-group">
+            <label for="aviso-hora">Horário do aviso:</label>
+            <select id="aviso-hora" class="form-control"></select>
+          </div>
+          <p id="aviso-situacao" class="previa-meta"></p>
+          <div class="acoes-meta">
+            <button class="btn-primary" onclick="salvarConfigAvisos()">
+              Salvar aviso automático
+            </button>
             <button class="btn-toggle" onclick="enviarAvisoAgora()">
-              🔔 Avisar a equipe agora
+              Avisar a equipe agora
             </button>
           </div>
         </div>
@@ -207,11 +225,20 @@
       </section>
     </div>
 
+    <!-- CONVITE: aparece ao abrir o app instalado, até os avisos serem permitidos -->
+    <dialog id="convite-avisos" class="convite-avisos" aria-labelledby="convite-titulo">
+      <img src="icons/icon-192.png" alt="" width="72" height="72" />
+      <h2 id="convite-titulo">Receba os avisos da meta</h2>
+      <p>Saiba pelo celular quantos dias faltam e quantos leads a equipe precisa por dia.</p>
+      <button id="btn-ativar-avisos" class="btn-primary" onclick="aceitarAvisos()">Ativar avisos</button>
+      <button class="btn-texto" onclick="this.closest('dialog').close()">Agora não</button>
+    </dialog>
+
     <!-- BIBLIOTECAS EXTERNAS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- SCRIPT DE LÓGICA (Mantido intacto salvando no Supabase) -->
-    <script src="script.js?v=4"></script>
-    <script src="notificacoes.js?v=4"></script>
+    <script src="script.js?v=5"></script>
+    <script src="notificacoes.js?v=5"></script>
   </body>
 </html>

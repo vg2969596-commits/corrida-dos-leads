@@ -11,6 +11,8 @@ let metaEquipe = 100; // meta digitada pelo gestor: total da equipe
 let metaMensalIndividual = 100; // parte de cada pessoa (calculada)
 let metaInicio = null; // "AAAA-MM-DD"
 let metaFim = null;
+let avisoAtivo = true; // aviso automático diário no celular
+let avisoHora = 10;
 let recepcionistas = [];
 let isAdminView = false;
 
@@ -20,6 +22,7 @@ const ADMIN_EMAIL = "admin@corridadosleads.local";
 
 const DIAS_PARA_ALERTA = 3;
 const MSG_SESSAO = "Nada foi salvo: sua sessão expirou. Saia da conta e entre de novo.";
+const MSG_CONEXAO = "Sem conexão com o servidor. Confira a internet e recarregue a página.";
 
 // 0. CONTAS DO PERÍODO DA META
 // Meia-noite local: evita que "2026-01-31" vire dia 30 por causa do fuso horário.
@@ -132,6 +135,8 @@ async function carregarDadosDoBanco() {
       metaEquipe = configData.meta_mensal;
       metaInicio = configData.data_inicio ?? null;
       metaFim = configData.data_fim ?? null;
+      avisoAtivo = configData.aviso_ativo ?? true;
+      avisoHora = configData.aviso_hora ?? 10;
     }
 
     // Busca recepcionistas
@@ -255,17 +260,18 @@ function renderApp() {
 async function renderAdminPanel() {
   const loginBox = document.getElementById("admin-login-box");
   const painelConteudo = document.getElementById("admin-painel-conteudo");
-  if (!loginBox || !painelConteudo || !supabaseClient) return;
+  if (!loginBox || !painelConteudo) return;
 
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
-
-  if (!session) {
-    loginBox.style.display = "block";
-    painelConteudo.style.display = "none";
+  // Mostra o login já de início: a tela nunca fica vazia se a conexão falhar.
+  loginBox.style.display = "block";
+  painelConteudo.style.display = "none";
+  if (!supabaseClient) {
+    document.getElementById("login-erro").textContent = MSG_CONEXAO;
     return;
   }
+
+  const { data } = await supabaseClient.auth.getSession();
+  if (!data.session) return;
 
   loginBox.style.display = "none";
   painelConteudo.style.display = "block";
@@ -275,6 +281,7 @@ async function renderAdminPanel() {
   document.getElementById("input-meta-inicio").value = metaInicio ?? "";
   document.getElementById("input-meta-fim").value = metaFim ?? "";
   atualizarPreviaMeta();
+  renderConfigAvisos();
 
   const lancContainer = document.getElementById("lancamento-inputs");
   if (lancContainer) {
@@ -304,27 +311,39 @@ async function renderAdminPanel() {
 }
 
 // 4.1 LOGIN / LOGOUT DO ADMIN (Supabase Auth)
-async function loginAdmin() {
-  if (!supabaseClient) return;
+async function loginAdmin(evento) {
+  evento.preventDefault();
+  const campo = document.getElementById("login-senha");
+  const erro = document.getElementById("login-erro");
+  const botao = document.getElementById("btn-login");
+  erro.textContent = "";
 
-  const senha = document.getElementById("login-senha")?.value;
-
-  if (!senha) {
-    alert("Digite a senha.");
+  if (!supabaseClient) {
+    erro.textContent = MSG_CONEXAO;
+    return;
+  }
+  if (!campo.value) {
+    erro.textContent = "Digite a senha.";
     return;
   }
 
+  botao.disabled = true;
+  botao.textContent = "Entrando...";
   const { error } = await supabaseClient.auth.signInWithPassword({
     email: ADMIN_EMAIL,
-    password: senha,
+    password: campo.value,
   });
+  botao.disabled = false;
+  botao.textContent = "Entrar";
 
   if (error) {
-    alert("Login inválido: " + error.message);
+    erro.textContent =
+      error.code === "invalid_credentials"
+        ? "Senha incorreta. Confira maiúsculas, minúsculas e espaços."
+        : "Não foi possível entrar: " + error.message;
     return;
   }
-
-  document.getElementById("login-senha").value = "";
+  campo.value = "";
   renderAdminPanel();
 }
 
