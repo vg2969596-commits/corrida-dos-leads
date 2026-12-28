@@ -436,6 +436,23 @@ header .dev-tag {
   display: none;
 }
 
+/* --- COMO USAR --- */
+.ajuda {
+  margin-top: 24px;
+  color: var(--text-muted);
+}
+.ajuda summary {
+  padding: 12px 0;
+  color: var(--gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ajuda ol {
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+
 /* --- RELATÓRIOS --- */
 #relatorio-datas[hidden] {
   display: none;
