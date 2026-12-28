@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#070d1b" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="stylesheet" href="style.css?v=5" />
+    <link rel="stylesheet" href="style.css?v=6" />
   </head>
   <body>
     <div class="container">
@@ -191,36 +191,41 @@
           <div id="lista-gerenciamento" style="margin-top: 15px"></div>
         </div>
 
-        <!-- Exportar Relatório PDF -->
+        <!-- Relatórios -->
         <div class="admin-card">
-          <div
-            class="section-title"
-            style="border-left-color: #ef4444; font-size: 11pt"
-          >
-            📊 Exportar Relatório (PDF)
+          <div class="section-title" style="font-size: 11pt">📊 Relatórios</div>
+          <div class="form-group">
+            <label for="relatorio-tipo">O que você quer ver:</label>
+            <select id="relatorio-tipo" class="form-control" onchange="trocarTipoRelatorio()"></select>
           </div>
-          <div class="date-range-row">
-            <div style="flex: 1; min-width: 140px">
-              <label style="color: var(--text-muted); font-size: 9.5pt"
-                >Data Inicial:</label
-              >
-              <input type="date" id="data-inicio" class="form-control" />
+          <div id="relatorio-datas" class="date-range-row">
+            <div class="form-group campo-data">
+              <label for="relatorio-inicio">De:</label>
+              <input type="date" id="relatorio-inicio" class="form-control" />
             </div>
-            <div style="flex: 1; min-width: 140px">
-              <label style="color: var(--text-muted); font-size: 9.5pt"
-                >Data Final:</label
-              >
-              <input type="date" id="data-fim" class="form-control" />
+            <div class="form-group campo-data">
+              <label for="relatorio-fim">Até:</label>
+              <input type="date" id="relatorio-fim" class="form-control" />
             </div>
           </div>
-          <button
-            class="btn-primary"
-            style="background: #ef4444; color: #fff"
-            onclick="exportarPDF()"
-          >
-            Gerar Relatório do Período
-          </button>
+          <p id="relatorio-aviso" class="login-erro" role="alert"></p>
+          <button id="btn-ver-relatorio" class="btn-primary" onclick="verRelatorio()">Ver relatório</button>
+
+          <div id="relatorio-resultado" class="relatorio-resultado" aria-live="polite" hidden>
+            <h3 id="relatorio-titulo"></h3>
+            <p id="relatorio-total" class="previa-meta"></p>
+            <table class="relatorio-tabela">
+              <thead>
+                <tr><th scope="col">Posição</th><th scope="col">Nome</th><th scope="col">Leads</th></tr>
+              </thead>
+              <tbody id="relatorio-linhas"></tbody>
+            </table>
+            <div class="acoes-meta">
+              <button class="btn-primary" onclick="baixarExcel()">Baixar Excel</button>
+              <button class="btn-toggle" onclick="baixarPDF()">Baixar PDF</button>
+            </div>
           </div>
+        </div>
         </div>
       </section>
     </div>
@@ -238,7 +243,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- SCRIPT DE LÓGICA (Mantido intacto salvando no Supabase) -->
-    <script src="script.js?v=5"></script>
+    <script src="script.js?v=6"></script>
+    <script src="relatorios.js?v=6"></script>
     <script src="notificacoes.js?v=5"></script>
   </body>
 </html>

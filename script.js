@@ -282,6 +282,7 @@ async function renderAdminPanel() {
   document.getElementById("input-meta-fim").value = metaFim ?? "";
   atualizarPreviaMeta();
   renderConfigAvisos();
+  renderRelatorios();
 
   const lancContainer = document.getElementById("lancamento-inputs");
   if (lancContainer) {
@@ -423,6 +424,7 @@ async function iniciarNovaMeta() {
 async function salvarLancamentos() {
   if (!supabaseClient) return;
 
+  let foraDoRelatorio = false;
   for (let idx = 0; idx < recepcionistas.length; idx++) {
     const rec = recepcionistas[idx];
     const inputEl = document.getElementById(`add-lead-${idx}`);
@@ -463,10 +465,15 @@ async function salvarLancamentos() {
       } catch (err) {
         // Falha ao registrar no ecossistema não deve travar o lançamento de leads.
         console.warn("Não foi possível registrar o evento no ecossistema:", err);
+        foraDoRelatorio = true;
       }
     }
   }
-  alert("Leads lançados e salvos na nuvem!");
+  alert(
+    foraDoRelatorio
+      ? "Leads salvos no ranking, mas algum lançamento não entrou no relatório por período."
+      : "Leads lançados e salvos na nuvem!",
+  );
   toggleView();
 }
 
@@ -510,44 +517,6 @@ async function removerRecepcionista(id) {
   } else {
     alert("Erro ao remover: " + error.message);
   }
-}
-
-// 9. EXPORTAR PDF
-function exportarPDF() {
-  if (!window.jspdf) return;
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-
-  const dataInicio =
-    document.getElementById("data-inicio")?.value || "Início do Mês";
-  const dataFim = document.getElementById("data-fim")?.value || "Hoje";
-
-  doc.setFillColor(7, 13, 27);
-  doc.rect(0, 0, 210, 40, "F");
-
-  doc.setTextColor(245, 158, 11);
-  doc.setFontSize(16);
-  doc.text("CORRIDA DOS LEADS — SENTINELAS DO INFINITO", 14, 20);
-
-  doc.setTextColor(200, 200, 200);
-  doc.setFontSize(10);
-  doc.text(`Período do Relatório: ${dataInicio} até ${dataFim}`, 14, 30);
-
-  doc.setTextColor(0, 0, 0);
-  doc.setFontSize(12);
-  doc.text("Ranking Final e Desempenho da Equipe:", 14, 55);
-
-  let y = 65;
-  recepcionistas.forEach((rec, index) => {
-    doc.text(
-      `${index + 1}º - ${rec.nome}: ${rec.leads_mes} leads (Meta: ${metaMensalIndividual})`,
-      14,
-      y,
-    );
-    y += 10;
-  });
-
-  doc.save(`ranking-leads-${dataInicio}-a-${dataFim}.pdf`);
 }
 
 // Inicialização automática

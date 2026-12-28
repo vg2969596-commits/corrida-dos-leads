@@ -436,6 +436,42 @@ header .dev-tag {
   display: none;
 }
 
+/* --- RELATÓRIOS --- */
+#relatorio-datas[hidden] {
+  display: none;
+}
+#relatorio-tipo option {
+  color: #000;
+}
+.relatorio-resultado {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(148, 163, 184, 0.3);
+}
+.relatorio-resultado h3 {
+  margin: 0;
+  font-size: 13pt;
+}
+.relatorio-tabela {
+  width: 100%;
+  margin-bottom: 16px;
+  border-collapse: collapse;
+}
+.relatorio-tabela th,
+.relatorio-tabela td {
+  padding: 10px 6px;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.relatorio-tabela th {
+  font-size: 9.5pt;
+  color: var(--text-muted);
+}
+.relatorio-tabela th:last-child,
+.relatorio-tabela td:last-child {
+  text-align: right;
+}
+
 /* --- RESPONSIVO: TABLET --- */
 @media (max-width: 768px) {
   .container {
