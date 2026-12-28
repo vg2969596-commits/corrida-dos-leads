@@ -3,6 +3,7 @@
 // "avisar-meta" (Supabase) envia para todas elas.
 const URL_AVISOS = `${SUPABASE_URL}/functions/v1/avisar-meta`;
 const conviteAvisos = document.getElementById("convite-avisos");
+const CONVITE_RESPONDIDO = "animaleads-convite-respondido";
 
 function appInstalado() {
   return navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
@@ -39,14 +40,18 @@ async function inscreverAparelho() {
   await salvarInscricao(inscricao);
 }
 
-// Ao abrir: quem já permitiu é renovado em silêncio; quem abriu o app
-// instalado e ainda não respondeu vê o convite.
+// Ao abrir: quem já ativou é renovado em silêncio; quem abriu o app
+// instalado e nunca respondeu vê o convite. A resposta fica guardada porque
+// alguns celulares voltam a dizer "default" mesmo depois de a pessoa responder.
 async function prepararAvisos() {
   const suporta = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if (!suporta || !supabaseClient) return;
-  await navigator.serviceWorker.register("sw.js");
-  if (Notification.permission === "granted") await inscreverAparelho();
-  else if (Notification.permission === "default" && appInstalado()) conviteAvisos.showModal();
+  const registro = await navigator.serviceWorker.register("sw.js");
+  const jaInscrito = await registro.pushManager.getSubscription();
+  if (Notification.permission === "granted" || jaInscrito) return inscreverAparelho();
+
+  const respondeu = localStorage.getItem(CONVITE_RESPONDIDO);
+  if (Notification.permission === "default" && appInstalado() && !respondeu) conviteAvisos.showModal();
 }
 
 // O celular só mostra o pedido de permissão depois de um toque da pessoa.
@@ -54,8 +59,10 @@ async function aceitarAvisos() {
   const botao = document.getElementById("btn-ativar-avisos");
   botao.disabled = true;
   try {
-    if ((await Notification.requestPermission()) === "granted") await inscreverAparelho();
+    const permissao = await Notification.requestPermission();
+    localStorage.setItem(CONVITE_RESPONDIDO, "sim");
     conviteAvisos.close();
+    if (permissao === "granted") await inscreverAparelho();
   } catch (erro) {
     console.error(erro);
     alert("Não foi possível ativar os avisos agora. Tente de novo em instantes.");
