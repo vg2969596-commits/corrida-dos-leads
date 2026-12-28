@@ -399,6 +399,13 @@ header .dev-tag {
   line-height: 1.5;
   color: var(--text-muted);
 }
+.convite-ajustes {
+  margin-bottom: 20px;
+  text-align: left;
+}
+.convite-ajustes p {
+  margin-bottom: 10px;
+}
 .convite-avisos .btn-primary {
   width: 100%;
   min-height: 48px;

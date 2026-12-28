@@ -3,7 +3,7 @@
 // "avisar-meta" (Supabase) envia para todas elas.
 const URL_AVISOS = `${SUPABASE_URL}/functions/v1/avisar-meta`;
 const conviteAvisos = document.getElementById("convite-avisos");
-const CONVITE_RESPONDIDO = "animaleads-convite-respondido";
+const AVISOS_ACEITOS = "animaleads-avisos-aceitos";
 
 function appInstalado() {
   return navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
@@ -40,18 +40,30 @@ async function inscreverAparelho() {
   await salvarInscricao(inscricao);
 }
 
-// Ao abrir: quem já ativou é renovado em silêncio; quem abriu o app
-// instalado e nunca respondeu vê o convite. A resposta fica guardada porque
-// alguns celulares voltam a dizer "default" mesmo depois de a pessoa responder.
+// Ao abrir: quem já aceitou é renovado em silêncio; quem ainda não aceitou vê
+// o convite toda vez que abre o app instalado. O "aceitou" fica guardado porque
+// alguns celulares voltam a dizer "default" mesmo depois de permitir.
 async function prepararAvisos() {
   const suporta = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if (!suporta || !supabaseClient) return;
   const registro = await navigator.serviceWorker.register("sw.js");
-  const jaInscrito = await registro.pushManager.getSubscription();
-  if (Notification.permission === "granted" || jaInscrito) return inscreverAparelho();
 
-  const respondeu = localStorage.getItem(CONVITE_RESPONDIDO);
-  if (Notification.permission === "default" && appInstalado() && !respondeu) conviteAvisos.showModal();
+  if (Notification.permission !== "denied") {
+    const jaInscrito = await registro.pushManager.getSubscription();
+    if (Notification.permission === "granted" || jaInscrito) return inscreverAparelho();
+    if (localStorage.getItem(AVISOS_ACEITOS)) return;
+  }
+  if (appInstalado()) mostrarConvite();
+}
+
+// Depois de um "não", o celular não mostra mais o pedido de permissão: só dá
+// para liberar nos ajustes. Nesse caso o convite explica o caminho.
+function mostrarConvite() {
+  const bloqueado = Notification.permission === "denied";
+  document.getElementById("convite-texto").hidden = bloqueado;
+  document.getElementById("convite-ajustes").hidden = !bloqueado;
+  document.getElementById("btn-ativar-avisos").textContent = bloqueado ? "Já liberei" : "Ativar avisos";
+  if (!conviteAvisos.open) conviteAvisos.showModal();
 }
 
 // O celular só mostra o pedido de permissão depois de um toque da pessoa.
@@ -60,9 +72,11 @@ async function aceitarAvisos() {
   botao.disabled = true;
   try {
     const permissao = await Notification.requestPermission();
-    localStorage.setItem(CONVITE_RESPONDIDO, "sim");
+    if (permissao === "denied") return mostrarConvite();
     conviteAvisos.close();
-    if (permissao === "granted") await inscreverAparelho();
+    if (permissao !== "granted") return;
+    localStorage.setItem(AVISOS_ACEITOS, "sim");
+    await inscreverAparelho();
   } catch (erro) {
     console.error(erro);
     alert("Não foi possível ativar os avisos agora. Tente de novo em instantes.");

@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#070d1b" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="style.css?v=9" />
   </head>
   <body>
     <div class="container">
@@ -240,11 +240,17 @@
       </section>
     </div>
 
-    <!-- CONVITE: aparece ao abrir o app instalado, só até a pessoa responder uma vez -->
+    <!-- CONVITE: aparece toda vez que abre o app instalado, até a pessoa aceitar -->
     <dialog id="convite-avisos" class="convite-avisos" aria-labelledby="convite-titulo">
       <img src="icons/icon-192.png" alt="" width="72" height="72" />
       <h2 id="convite-titulo">Receba os avisos da meta</h2>
-      <p>Saiba pelo celular quantos dias faltam e quantos leads a equipe precisa por dia.</p>
+      <p id="convite-texto">Saiba pelo celular quantos dias faltam e quantos leads a equipe precisa por dia.</p>
+      <div id="convite-ajustes" class="convite-ajustes" hidden>
+        <p>Os avisos estão bloqueados neste celular. Para liberar:</p>
+        <p><b>Android:</b> segure o ícone do AnimaLeads, toque em <b>Informações do app</b>, depois em <b>Notificações</b>, e ative.</p>
+        <p><b>iPhone:</b> abra <b>Ajustes</b>, <b>Notificações</b>, <b>AnimaLeads</b>, e ative.</p>
+        <p>Depois, feche e abra o app.</p>
+      </div>
       <button id="btn-ativar-avisos" class="btn-primary" onclick="aceitarAvisos()">Ativar avisos</button>
       <button class="btn-texto" onclick="this.closest('dialog').close()">Agora não</button>
     </dialog>
@@ -255,6 +261,6 @@
     <!-- SCRIPT DE LÓGICA (Mantido intacto salvando no Supabase) -->
     <script src="script.js?v=6"></script>
     <script src="relatorios.js?v=7"></script>
-    <script src="notificacoes.js?v=9"></script>
+    <script src="notificacoes.js?v=10"></script>
   </body>
 </html>
