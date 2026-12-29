@@ -424,56 +424,27 @@ async function iniciarNovaMeta() {
 async function salvarLancamentos() {
   if (!supabaseClient) return;
 
-  let foraDoRelatorio = false;
   for (let idx = 0; idx < recepcionistas.length; idx++) {
     const rec = recepcionistas[idx];
     const inputEl = document.getElementById(`add-lead-${idx}`);
     const addVal = inputEl ? parseInt(inputEl.value) || 0 : 0;
+    if (addVal === 0) continue;
 
-    if (addVal !== 0) {
-      const novoTotal = rec.leads_mes + addVal;
-      const { data: salvos, error } = await supabaseClient
-        .from("recepcionistas")
-        .update({ leads_mes: novoTotal })
-        .eq("id", rec.id)
-        .select("id");
-
-      if (error) {
-        alert("Erro ao salvar leads para " + rec.nome + ": " + error.message);
-        return;
-      }
-      if (salvos.length === 0) {
-        alert(MSG_SESSAO);
-        return;
-      }
-      rec.leads_mes = novoTotal; // evita somar duas vezes se um próximo falhar
-      if (inputEl) inputEl.value = 0;
-
-      // Registra no log central do ecossistema (tabela `eventos`), para
-      // consolidar os resultados de todos os projetos em um único lugar
-      // (hub / planilha do Google Sheets sincronizada).
-      try {
-        const { error: erroEvento } = await supabaseClient.from("eventos").insert([
-          {
-            projeto: "corrida-dos-leads",
-            tipo: "lead_lancado",
-            quantidade: addVal,
-            responsavel: rec.nome,
-          },
-        ]);
-        if (erroEvento) throw erroEvento;
-      } catch (err) {
-        // Falha ao registrar no ecossistema não deve travar o lançamento de leads.
-        console.warn("Não foi possível registrar o evento no ecossistema:", err);
-        foraDoRelatorio = true;
-      }
+    // Quem soma é o banco, junto com o registro do relatório. Assim o
+    // lançamento manual e o robô do WhatsApp não apagam um ao outro.
+    const { data: novoTotal, error } = await supabaseClient.rpc("lancar_leads", {
+      p_pessoa: rec.id,
+      p_quantidade: addVal,
+    });
+    if (error) {
+      const semSessao = error.code === "42501";
+      alert(semSessao ? MSG_SESSAO : "Erro ao salvar leads para " + rec.nome + ": " + error.message);
+      return;
     }
+    rec.leads_mes = novoTotal;
+    inputEl.value = 0; // evita somar duas vezes se um próximo falhar
   }
-  alert(
-    foraDoRelatorio
-      ? "Leads salvos no ranking, mas algum lançamento não entrou no relatório por período."
-      : "Leads lançados e salvos na nuvem!",
-  );
+  alert("Leads lançados e salvos na nuvem!");
   toggleView();
 }
 
