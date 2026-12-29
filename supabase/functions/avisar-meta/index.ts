@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
         await webpush.sendNotification(
           { endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
           JSON.stringify(aviso),
-          { TTL: 43200, timeout: 10000 },
+          { TTL: 43200, urgency: "high", timeout: 10000 },
         );
         enviados++;
       } catch (e) {
